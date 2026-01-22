@@ -1,11 +1,15 @@
 "use client";
 
-import { api } from "~/trpc/react";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "~/lib/api";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { BarChart3 } from "lucide-react";
 
 export default function ReportsPage() {
-  const { data: stats } = api.dashboard.stats.useQuery();
+  const { data: stats } = useQuery({
+    queryKey: ["dashboard", "stats"],
+    queryFn: () => api.dashboard.stats(),
+  });
 
   return (
     <div className="space-y-6">

@@ -1,6 +1,7 @@
 "use client";
 
-import { api } from "~/trpc/react";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "~/lib/api";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { Progress } from "~/components/ui/progress";
 import { AlertCircle } from "lucide-react";
@@ -31,7 +32,10 @@ function StatCard({
 }
 
 export default function DashboardPage() {
-  const { data: stats, isLoading } = api.dashboard.stats.useQuery();
+  const { data: stats, isLoading } = useQuery({
+    queryKey: ["dashboard", "stats"],
+    queryFn: () => api.dashboard.stats(),
+  });
 
   if (isLoading) {
     return (

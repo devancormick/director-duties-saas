@@ -1,17 +1,22 @@
 "use client";
 
-import { api } from "~/trpc/react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { api } from "~/lib/api";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { Button } from "~/components/ui/button";
 import { FolderOpen } from "lucide-react";
 
 export default function WorkflowsPage() {
-  const { data: workflows, isLoading } = api.workflow.list.useQuery();
-  const utils = api.useUtils();
-  const applyTemplate = api.workflow.applyTemplate.useMutation({
+  const qc = useQueryClient();
+  const { data: workflows, isLoading } = useQuery({
+    queryKey: ["workflows"],
+    queryFn: () => api.workflows.list(),
+  });
+  const applyTemplate = useMutation({
+    mutationFn: (workflowId: string) => api.workflows.applyTemplate(workflowId),
     onSuccess: () => {
-      utils.task.list.invalidate();
-      utils.dashboard.stats.invalidate();
+      qc.invalidateQueries({ queryKey: ["tasks"] });
+      qc.invalidateQueries({ queryKey: ["dashboard", "stats"] });
     },
   });
 
@@ -48,7 +53,7 @@ export default function WorkflowsPage() {
               <CardContent>
                 <Button
                   size="sm"
-                  onClick={() => applyTemplate.mutate({ workflowId: w.id })}
+                  onClick={() => applyTemplate.mutate(w.id)}
                   disabled={applyTemplate.isPending || w._count.tasks === 0}
                 >
                   Apply Template

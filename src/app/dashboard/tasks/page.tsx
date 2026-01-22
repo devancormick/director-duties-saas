@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { api } from "~/trpc/react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { api } from "~/lib/api";
 import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/components/ui/tabs";
-import { TaskFrequency } from "@prisma/client";
 import { Plus, Check, Trash2 } from "lucide-react";
 
-const FREQUENCIES: { value: TaskFrequency; label: string }[] = [
+const FREQUENCIES = [
   { value: "DAILY", label: "Daily" },
   { value: "WEEKLY", label: "Weekly" },
   { value: "MONTHLY", label: "Monthly" },
@@ -16,27 +16,32 @@ const FREQUENCIES: { value: TaskFrequency; label: string }[] = [
 ];
 
 export default function TasksPage() {
-  const [frequency, setFrequency] = useState<TaskFrequency>("DAILY");
-  const { data: tasks, isLoading } = api.task.list.useQuery({ frequency });
-  const utils = api.useUtils();
-  const createTask = api.task.create.useMutation({
-    onSuccess: () => utils.task.list.invalidate(),
-  });
-  const updateTask = api.task.update.useMutation({
-    onSuccess: () => utils.task.list.invalidate(),
-  });
-  const deleteTask = api.task.delete.useMutation({
-    onSuccess: () => utils.task.list.invalidate(),
-  });
+  const [frequency, setFrequency] = useState("DAILY");
   const [newTitle, setNewTitle] = useState("");
+  const qc = useQueryClient();
+  const { data: tasks, isLoading } = useQuery({
+    queryKey: ["tasks", frequency],
+    queryFn: () => api.tasks.list({ frequency }),
+  });
+  const createTask = useMutation({
+    mutationFn: (body: { title: string; frequency: string }) =>
+      api.tasks.create({ ...body, frequency: body.frequency }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["tasks"] }),
+  });
+  const updateTask = useMutation({
+    mutationFn: ({ id, body }: { id: string; body: Record<string, unknown> }) =>
+      api.tasks.update(id, body),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["tasks"] }),
+  });
+  const deleteTask = useMutation({
+    mutationFn: (id: string) => api.tasks.delete(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["tasks"] }),
+  });
 
   function handleAdd(e: React.FormEvent) {
     e.preventDefault();
     if (!newTitle.trim()) return;
-    createTask.mutate({
-      title: newTitle.trim(),
-      frequency,
-    });
+    createTask.mutate({ title: newTitle.trim(), frequency });
     setNewTitle("");
   }
 
@@ -45,10 +50,7 @@ export default function TasksPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold">Duty Tracker</h1>
-      <Tabs
-        value={frequency}
-        onValueChange={(v) => setFrequency(v as TaskFrequency)}
-      >
+      <Tabs value={frequency} onValueChange={setFrequency}>
         <TabsList>
           {FREQUENCIES.map(({ value, label }) => (
             <TabsTrigger key={value} value={value}>
@@ -90,7 +92,7 @@ export default function TasksPage() {
                           onClick={() =>
                             updateTask.mutate({
                               id: task.id,
-                              completed: !task.completed,
+                              body: { completed: !task.completed },
                             })
                           }
                           className="rounded p-1 hover:bg-slate-100"
@@ -112,7 +114,7 @@ export default function TasksPage() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        onClick={() => deleteTask.mutate({ id: task.id })}
+                        onClick={() => deleteTask.mutate(task.id)}
                         disabled={deleteTask.isPending}
                       >
                         <Trash2 className="h-4 w-4 text-red-500" />

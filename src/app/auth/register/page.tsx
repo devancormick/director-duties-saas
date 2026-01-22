@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { api } from "~/trpc/react";
 import { signIn } from "next-auth/react";
+import { api } from "~/lib/api";
 import { Button } from "~/components/ui/button";
 import Link from "next/link";
 
@@ -13,22 +13,27 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [organizationName, setOrganizationName] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const register = api.auth.register.useMutation({
-    onSuccess: async () => {
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+    try {
+      await api.auth.register({
+        email,
+        password,
+        name,
+        organizationName: organizationName || undefined,
+      });
       await signIn("credentials", { email, password, redirect: false });
       router.push("/dashboard");
-    },
-  });
-
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    register.mutate({
-      email,
-      password,
-      name,
-      organizationName: organizationName || undefined,
-    });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Registration failed");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -78,15 +83,9 @@ export default function RegisterPage() {
               className="mt-1 w-full rounded-md border px-3 py-2 text-sm"
             />
           </div>
-          {register.error && (
-            <p className="text-sm text-red-600">{register.error.message}</p>
-          )}
-          <Button
-            type="submit"
-            className="w-full"
-            disabled={register.isPending}
-          >
-            {register.isPending ? "Creating account…" : "Register"}
+          {error && <p className="text-sm text-red-600">{error}</p>}
+          <Button type="submit" className="w-full" disabled={loading}>
+            {loading ? "Creating account…" : "Register"}
           </Button>
         </form>
         <p className="text-center text-sm text-slate-600">

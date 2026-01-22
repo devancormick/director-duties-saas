@@ -1,15 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { api } from "~/trpc/react";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "~/lib/api";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
-import { format, startOfMonth, endOfMonth, addMonths, subMonths } from "date-fns";
+import { format, startOfMonth, addMonths, subMonths } from "date-fns";
 
 export default function CalendarPage() {
   const [date, setDate] = useState(new Date());
   const month = date.getMonth();
   const year = date.getFullYear();
-  const { data: tasks } = api.task.list.useQuery();
+  const { data: tasks } = useQuery({
+    queryKey: ["tasks"],
+    queryFn: () => api.tasks.list(),
+  });
   const days = Array.from({ length: 31 }, (_, i) => i + 1);
 
   return (
