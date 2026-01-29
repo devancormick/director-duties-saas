@@ -4,8 +4,8 @@ This repo implements the Director's Duties SaaS using multiple stack alternative
 
 | Branch | Stack | Description |
 |--------|-------|-------------|
-| `main` | T3 (Next.js + tRPC + Prisma + NextAuth + Tailwind) | Original full type-safe stack |
-| `nextjs-rest-zod` | Next.js + REST + Zod + Prisma + Auth.js | Simpler than T3, no tRPC |
+| `main` | Next.js + REST + Zod + Prisma + Auth.js | Default, recommended for B2B SaaS |
+| `t3stack` | T3 (Next.js + tRPC + Prisma + NextAuth + Tailwind) | Full type-safe stack |
 | `nextjs-drizzle-hono` | Next.js + Hono + Drizzle + Zod | Lightweight, edge-ready |
 | `nextjs-supabase` | Next.js + Supabase | BaaS, no backend to maintain |
 | `remix-prisma-rest` | Remix + Prisma + REST + Zod | Web-native, loaders/actions |
