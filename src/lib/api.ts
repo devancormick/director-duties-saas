@@ -1,9 +1,12 @@
 export interface Task {
   id: string;
   title: string;
+  description?: string | null;
   completed: boolean;
   scheduledDate?: string | null;
+  dueDate?: string | null;
   frequency: string;
+  assignedTo?: { id: string; name: string; email: string } | null;
 }
 
 async function fetcher<T>(path: string, init?: RequestInit): Promise<T> {
@@ -37,6 +40,11 @@ export const api = {
       }),
     delete: (id: string) =>
       fetcher<{ ok: boolean }>(`/api/tasks/${id}`, { method: "DELETE" }),
+    reorder: (ids: string[]) =>
+      fetcher<{ ok: boolean }>("/api/tasks/reorder", {
+        method: "POST",
+        body: JSON.stringify({ ids }),
+      }),
   },
   dashboard: {
     stats: () => fetcher<{
@@ -47,6 +55,10 @@ export const api = {
       overdue: number;
     }>("/api/dashboard/stats"),
   },
+  users: {
+    list: () =>
+      fetcher<{ id: string; name: string; email: string; role: string }[]>("/api/users"),
+  },
   workflows: {
     list: () =>
       fetcher<{ id: string; name: string; centerType?: string; stateCode?: string; _count: { tasks: number } }[]>(
@@ -56,6 +68,16 @@ export const api = {
       fetcher<{ ok: boolean }>("/api/workflows/apply", {
         method: "POST",
         body: JSON.stringify({ workflowId }),
+      }),
+    create: (body: {
+      name: string;
+      centerType?: string;
+      stateCode?: string;
+      taskIds: string[];
+    }) =>
+      fetcher<{ id: string }>("/api/workflows", {
+        method: "POST",
+        body: JSON.stringify(body),
       }),
   },
   auth: {

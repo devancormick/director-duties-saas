@@ -35,7 +35,6 @@ export async function POST(req: Request) {
           frequency: t.frequency,
           category: t.category,
           organizationId: orgId,
-          workflowId: workflow.id,
           orderIndex: idx++,
         },
       })
