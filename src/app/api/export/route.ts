@@ -3,8 +3,6 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "~/server/auth.config";
 import { db } from "~/server/db";
 import { format } from "date-fns";
-import * as XLSX from "xlsx";
-import { jsPDF } from "jspdf";
 
 export async function GET(req: Request) {
   const session = await getServerSession(authOptions);
@@ -45,6 +43,7 @@ export async function GET(req: Request) {
   }
 
   if (formatType === "xlsx") {
+    const XLSX = await import("xlsx");
     const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Tasks");
@@ -58,6 +57,7 @@ export async function GET(req: Request) {
   }
 
   if (formatType === "pdf") {
+    const { jsPDF } = await import("jspdf");
     const doc = new jsPDF();
     doc.setFontSize(16);
     doc.text("Director's Duties - Task Report", 14, 20);

@@ -16,8 +16,8 @@ async function fetcher<T>(path: string, init?: RequestInit): Promise<T> {
     headers: { "Content-Type": "application/json", ...init?.headers },
   });
   if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error((err as { message?: string }).message ?? res.statusText);
+    const err = await res.json().catch(() => ({})) as { error?: string; message?: string };
+    throw new Error(err.error ?? err.message ?? res.statusText);
   }
   return res.json() as Promise<T>;
 }
